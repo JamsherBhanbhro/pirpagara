@@ -1,16 +1,14 @@
-# Render Blueprint. Check current plans and prices on render.com/pricing before applying.
 databases:
   - name: pirpagara-db
-    plan: basic-256mb        # a paid database: free databases expire and are not suitable for real records
+    plan: free
     databaseName: pirpagara
 services:
   - type: web
     name: pirpagara
     runtime: python
-    plan: starter            # always-on; free web services sleep when idle
+    plan: free
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: alembic upgrade head
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    startCommand: alembic upgrade head && (python -m app.cli seed-demo || true) && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
@@ -18,9 +16,4 @@ services:
       - {key: PYTHON_VERSION, value: 3.12.3}
       - {key: AUTO_CREATE_TABLES, value: "false"}
       - {key: COOKIE_SECURE, value: "true"}
-      - {key: STORAGE_BACKEND, value: s3}
-      - {key: S3_BUCKET, sync: false}
-      - {key: S3_ENDPOINT_URL, sync: false}
-      - {key: S3_ACCESS_KEY_ID, sync: false}
-      - {key: S3_SECRET_ACCESS_KEY, sync: false}
-      - {key: S3_REGION, value: auto}
+      - {key: STORAGE_BACKEND, value: local}
