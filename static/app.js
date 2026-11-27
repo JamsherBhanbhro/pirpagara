@@ -1,13 +1,13 @@
 'use strict';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const dt = s => s ? new Date(s + (s.endsWith('Z') ? '' : 'Z')).toLocaleString() : '';
+const dt = s => s ? new Date(s + (s.endsWith('Z') ? '' : 'Z')).toLocaleString('en-GB') : '';
 let ME = null, CSRF = null;
 const ST = {};  // small UI state
 const KIND = {library: 'book', audio: 'audio', videos: 'video', articles: 'article', news: 'news', schedule: 'event'};
 const KT = {book: 'Digital Library', audio: 'Audio & Kalam', video: 'Videos', article: 'Articles', news: 'News', event: 'Public Schedule'};
 const NAV = [['', 'Home'], ['about', 'About'], ['library', 'Library'], ['audio', 'Audio'], ['videos', 'Videos'], ['articles', 'Articles'], ['news', 'News'],
   ['schedule', 'Schedule'], ['khalifas', 'Khalifas'], ['institutions', 'Institutions'], ['courses', 'Courses'], ['complaint', 'Complaint'], ['track', 'Track'], ['contact', 'Contact']];
-const TABS = {admin: ['home', 'queue', 'complaints', 'users', 'access', 'ids', 'reports', 'audit'], madrasa: ['home', 'students', 'institutions', 'courses', 'ids'],
+const TABS = {admin: ['home', 'queue', 'complaints', 'users', 'access', 'khalifas', 'ids', 'reports', 'audit'], madrasa: ['home', 'students', 'institutions', 'courses', 'ids'],
   teacher: ['home', 'students'], khalifa: ['home', 'complaints', 'mine', 'new'], author: ['home', 'mine', 'new'], media: ['home', 'mine', 'new'], editor: ['home', 'mine', 'new']};
 const ROLE_KINDS = {author: ['book', 'article'], media: ['audio', 'video'], editor: ['news', 'article'], khalifa: ['event'], admin: ['book', 'article', 'audio', 'video', 'news', 'event']};
 const ROLE_NAMES = {admin: 'Super Admin', madrasa: 'Madrasa Admin', teacher: 'Teacher / Ustad', khalifa: 'Khalifa', author: 'Author', media: 'Media Manager', editor: 'Editor'};
@@ -42,8 +42,8 @@ function card(i) {
 async function home() {
   const h = await api('/public/home'), s = h.stats;
   const sec = (t, a) => `<h2>${t}</h2><div class="grid">${a.map(card).join('') || '<div class="card mu">Nothing published yet.</div>'}</div>`;
-  return `<div class="hero"><h1>Dargah Sharif Pir Pagara</h1><p>Pir Jo Goth, Sindh. A heritage and educational portal: library, kalam, schedules, institutions and a private complaint desk.</p>
-  <div class="row"><a class="btn gold" href="#/library">Explore the library</a><a class="btn alt" href="#/complaint">Submit a complaint</a></div></div>
+  return `<div class="hero"><div class="hero-text"><h1>Dargah Sharif</h1><p class="hero-sub">Pir Jo Goth, Sindh</p><p>A heritage and educational portal: library, kalam, schedules, institutions and a private complaint desk.</p>
+  <div class="row"><a class="btn gold" href="#/library">Explore the library</a><a class="btn ghost" href="#/complaint">Submit a complaint</a></div></div></div><div class="divider" role="presentation"></div>
   <div class="grid"><div class="card"><div class="stat">${s.institutions}</div>Verified institutions</div>
   <div class="card"><div class="stat">${s.active_students ?? 'Unknown'}</div>Active students (aggregate)</div>
   <div class="card"><div class="stat">${s.khalifas}</div>Verified Khalifas</div><div class="card"><div class="stat">${s.published}</div>Published items</div></div>
@@ -91,7 +91,7 @@ async function institution(id) {
 async function khalifas(params) {
   const q = params.get('q') || '', d = await api(`/public/khalifas?q=${encodeURIComponent(q)}&size=50`);
   return `<h1>Khalifa Directory</h1><form class="row" data-form="filter" data-route="khalifas"><input name="q" value="${esc(q)}" placeholder="Search by name"><button>Search</button></form>
-  <div class="grid">${d.items.map(k => `<div class="card"><h3>${esc(k.name)}</h3><div class="mu">${esc(k.area)} · ${esc(k.district)}</div><p>${esc(k.contact_public)}</p>
+  <div class="grid">${d.items.map(k => `<div class="card"><h3>${esc(k.name)}</h3><div class="mu">${esc(k.area)} · ${esc(k.district)}</div><p>${k.contact_public ? '☎ ' + esc(k.contact_public) : ''}</p>
   ${k.institutions.map(i => `<div><a href="#/institution/${i.id}">${esc(i.name)}</a></div>`).join('')}</div>`).join('') || '<div class="card">No verified Khalifas match.</div>'}</div>`;
 }
 
@@ -148,6 +148,7 @@ async function dashTab(t) {
     return `<h1>${ROLE_NAMES[R]} dashboard</h1><div class="grid">${Object.entries(d).filter(([k]) => k !== 'role').map(([k, v]) => `<div class="card"><div class="stat">${v}</div>${esc(k.replace(/_/g, ' '))}</div>`).join('')}</div>
     <h2>Notifications</h2>${n.map(x => `<div>${x.read ? '' : '• '}${esc(x.text)} <span class="mu">${esc(dt(x.at))}</span></div>`).join('') || '<p class="mu">None.</p>'}
     <div class="row"><button class="alt" data-act="read-notes">Mark all read</button></div>
+    <h2>My profile</h2><form class="f" data-form="profile">${field('Full name', `<input name="full_name" value="${esc(ME.full_name)}">`)}${field('Phone number', `<input name="phone" type="tel" value="${esc(ME.phone)}" placeholder="+92 300 1234567">`)}<button>Save profile</button></form>
     <h2>Change password</h2><form class="f" data-form="chpw">${field('Current password', '<input name="current_password" type="password" required>')}${field('New password (10+ chars, upper-case and digits)', '<input name="new_password" type="password" required minlength="10">')}<button>Change password</button></form>`;
   }
   if (t === 'queue') {
@@ -159,15 +160,23 @@ async function dashTab(t) {
   if (t === 'complaints') return ST.case ? complaintDetail(ST.case) : complaintList();
   if (t === 'users') {
     const u = await api('/admin/users');
-    return `<h1>Users</h1>${table(['Username', 'Name', 'Role', 'Institution', 'Khalifa', 'Status', ''], u.map(x => `<tr><td>${esc(x.username)}</td><td>${esc(x.full_name)}</td><td>${esc(x.role)}</td><td>${x.institution_id ?? ''}</td><td>${x.khalifa_id ?? ''}</td><td>${tag(x.status)}</td>
+    const ks = (await api('/public/khalifas?size=50')).items, ins = (await api('/public/institutions?size=50')).items, kn = Object.fromEntries(ks.map(k => [k.id, k.name])), inn = Object.fromEntries(ins.map(i => [i.id, i.name]));
+    return `<h1>Users</h1>${table(['Username', 'Name', 'Phone', 'Role', 'Institution', 'Khalifa', 'Status', ''], u.map(x => `<tr><td>${esc(x.username)}</td><td>${esc(x.full_name)}</td><td>${esc(x.phone)}</td><td>${esc(x.role)}</td><td>${esc(inn[x.institution_id] ?? '')}</td><td>${esc(kn[x.khalifa_id] ?? '')}</td><td>${tag(x.status)}</td>
     <td><button class="alt" data-act="user-status" data-id="${x.id}" data-status="${x.status === 'active' ? 'suspended' : 'active'}">${x.status === 'active' ? 'Suspend' : 'Activate'}</button> <button class="alt" data-act="user-reset" data-id="${x.id}">Reset password</button></td></tr>`))}
-    <h2>Create user</h2><form class="f" data-form="newuser">${field('Username', '<input name="username" required minlength="3">')}${field('Email', '<input name="email" type="email" required>')}${field('Full name', '<input name="full_name">')}
-    ${field('Role', `<select name="role">${Object.keys(ROLE_NAMES).map(r => `<option value="${r}">${ROLE_NAMES[r]}</option>`).join('')}</select>`)}${field('Institution ID (teachers, madrasa admins)', '<input name="institution_id" type="number">')}${field('Khalifa ID (khalifa users)', '<input name="khalifa_id" type="number">')}<button>Create</button></form>`;
+    <h2>Create user</h2><form class="f" data-form="newuser">${field('Username', '<input name="username" required minlength="3">')}${field('Email', '<input name="email" type="email" required>')}${field('Full name', '<input name="full_name">')}${field('Phone number', '<input name="phone" type="tel" placeholder="+92 300 1234567">')}
+    ${field('Role', `<select name="role">${Object.keys(ROLE_NAMES).map(r => `<option value="${r}">${ROLE_NAMES[r]}</option>`).join('')}</select>`)}${field('Institution (teachers, madrasa admins)', `<select name="institution_id"><option value="">None</option>${ins.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>`)}${field('Khalifa (for Khalifa users)', `<select name="khalifa_id"><option value="">None</option>${ks.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>`)}<button>Create</button></form>`;
   }
   if (t === 'access') {
     const a = await api('/admin/access-requests');
     return `<h1>Access requests</h1>${table(['Name', 'Email', 'Role', 'Status', ''], a.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.role)}</td><td>${tag(r.status)}</td>
     <td>${r.status === 'Pending' ? `<button data-act="access" data-id="${r.id}" data-ok="1">Approve</button> <button class="bad" data-act="access" data-id="${r.id}">Reject</button>` : ''}</td></tr>`))}`;
+  }
+  if (t === 'khalifas') {
+    const areas = await api('/public/areas');
+    return `<h1>Khalifas and areas</h1><p class="mu">Anything you add here appears automatically in the complaint form and in the Khalifa directory.</p>
+    ${table(['Area', 'District', 'Khalifas'], areas.map(a => `<tr><td>${esc(a.name)}</td><td>${esc(a.district)}</td><td>${a.khalifas.map(k => esc(k.name)).join(', ')}</td></tr>`))}
+    <h2>Add an area</h2><form class="f" data-form="newarea">${field('Area name', '<input name="name" required>')}${field('District', '<input name="district">')}<button>Add area</button></form>
+    <h2>Add a Khalifa</h2><form class="f" data-form="newkhalifa">${field('Name', '<input name="name" required>')}${field('Area', `<select name="area_id" required><option value="">Select area…</option>${areas.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>`)}${field('Village / city', '<input name="village">')}${field('District', '<input name="district">')}${field('Public phone number', '<input name="contact_public" type="tel" placeholder="+92 300 1234567">')}<button>Add Khalifa</button></form>`;
   }
   if (t === 'audit') {
     const a = await api('/admin/audit');
@@ -185,10 +194,10 @@ async function dashTab(t) {
     <div class="note">Student records are private and never shown publicly. Only the aggregate count is.</div>`;
   }
   if (t === 'institutions') {
-    const i = await api('/institutions');
+    const i = await api('/institutions'), ks = (await api('/public/khalifas?size=50')).items;
     return `<h1>Institutions</h1>${table(['Code', 'Name', 'Type', 'Status', 'Note', ''], i.map(x => `<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${tag(x.status)} ${x.pending_review ? tag('Change pending') : ''}</td><td>${esc(x.review_note)}</td>
     <td>${['Draft', 'Changes Requested', 'Rejected'].includes(x.status) ? `<button data-act="submit" data-type="institution" data-id="${x.id}">Submit for review</button>` : ''}</td></tr>`))}
-    <h2>Register an institution</h2><form class="f" data-form="newinst">${field('Name', '<input name="name" required>')}${field('Type', '<select name="type"><option>Madrasa</option><option>Mosque</option></select>')}${field('Address', '<input name="address">')}${field('Village / city', '<input name="village">')}${field('District', '<input name="district">')}${field('Description', '<textarea name="description" rows="3"></textarea>')}${field('Facilities', '<textarea name="facilities" rows="2"></textarea>')}${field('Public contact (optional)', '<input name="contact_public">')}<button>Save draft</button></form>`;
+    <h2>Register an institution</h2><form class="f" data-form="newinst">${field('Name', '<input name="name" required>')}${field('Type', '<select name="type"><option>Madrasa</option><option>Mosque</option></select>')}${field('Address', '<input name="address">')}${field('Village / city', '<input name="village">')}${field('District', '<input name="district">')}${field('Description', '<textarea name="description" rows="3"></textarea>')}${field('Facilities', '<textarea name="facilities" rows="2"></textarea>')}${field('Responsible Khalifa', `<select name="khalifa_id"><option value="">None</option>${ks.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>`)}${field('Public phone number (optional)', '<input name="contact_public" type="tel">')}<button>Save draft</button></form>`;
   }
   if (t === 'courses') {
     const c = await api('/courses');
@@ -263,7 +272,7 @@ async function route() {
     else if (k === 'khalifas') h = await khalifas(params); else if (k === 'courses') h = await courses(params); else if (k === 'course') h = await course(parts[1]);
     else if (k === 'q') h = await searchPage(decodeURIComponent(parts[1] || ''), params); else if (k === 'complaint') h = await complaintForm();
     else if (k === 'track') h = trackForm(); else if (k === 'login') h = ME ? '<p>You are logged in.</p>' : loginForm(); else if (k === 'dash') { if (parts[2] === undefined && ST.edit && parts[1] !== 'new') ST.edit = null; h = await dash(parts[1]); }
-    else if (k === 'about') h = '<h1>About & History</h1><p>A respectful heritage and education portal for Dargah Sharif Pir Pagara, Pir Jo Goth, Sindh. Historical text is intentionally not included: verified, authorised source material is required before launch.</p>';
+    else if (k === 'about') h = '<h1>About & History</h1><p>A respectful heritage and education portal for Dargah Sharif, Pir Jo Goth, Sindh. Historical text is intentionally not included: verified, authorised source material is required before launch.</p>';
     else if (k === 'contact') h = '<h1>Contact</h1><p>Set the verified public contact in static/app.js before launch.</p>';
     else if (k === 'p') h = `<h1>${esc(parts[1])}</h1><p>Replace with the approved ${esc(parts[1])} text before launch.</p>`;
     else h = '<h1>Page not found</h1><a href="#/">Home</a>';
@@ -297,12 +306,15 @@ const FORMS = {
     <form class="f" data-form="treply"><input type="hidden" name="reference" value="${esc(r.reference)}"><input type="hidden" name="secret" value="${esc(fd(f).secret)}">${field('Reply', '<textarea name="body" required></textarea>')}<button>Send reply</button></form></div>`;
   },
   async treply(f) { await api('/complaints/track/reply', {json: fd(f)}); flash('Reply sent.'); f.reset(); },
+  async profile(f) { const r = await api('/auth/me', {method: 'PATCH', json: fd(f)}); ME = r; flash('Profile saved.'); },
+  async newarea(f) { await api('/admin/areas', {json: fd(f)}); flash('Area added.'); await route(); },
+  async newkhalifa(f) { const d = fd(f); await api('/admin/khalifas', {json: {...d, area_id: num(d.area_id)}}); flash('Khalifa added. They now appear in all dropdowns.'); await route(); },
   async chpw(f) { await api('/auth/change-password', {json: fd(f)}); f.reset(); flash('Password changed.'); },
   async newuser(f) { const d = fd(f), r = await api('/admin/users', {json: {...d, institution_id: num(d.institution_id), khalifa_id: num(d.khalifa_id)}}); flash(`User created. Temporary password (shown once): ${r.temporary_password}`); await route(); },
   async studentq(f) { ST.sq = fd(f).q; await route(); },
   async idq(f) { ST.iq = fd(f).q; await route(); },
   async newstudent(f) { await api('/students', {json: {...fd(f), institution_id: ME.institution_id}}); flash('Student added.'); await route(); },
-  async newinst(f) { await api('/institutions', {json: fd(f)}); flash('Draft saved. Submit it for review from the list.'); await route(); },
+  async newinst(f) { const d = fd(f); await api('/institutions', {json: {...d, khalifa_id: num(d.khalifa_id)}}); flash('Draft saved. Submit it for review from the list.'); await route(); },
   async newcourse(f) { await api('/courses', {json: {...fd(f), institution_id: ME.institution_id}}); flash('Draft saved.'); await route(); },
   async newid(f) {
     const d = fd(f), file_id = await upload('id_document', f.querySelector('[name=file]'));
@@ -340,7 +352,7 @@ document.addEventListener('click', async ev => {
   try {
     if (a === 'logout') { await api('/auth/logout', {method: 'POST'}); ME = null; CSRF = null; location.hash = '#/'; await route(); }
     else if (a === 'review') {
-      let reason = ''; if (D.action !== 'approve') { reason = prompt('Reason (required):'); if (!reason) return; }
+      let reason = ''; if (D.action !== 'approve') { reason = prompt(I18N.t('Reason (required):')); if (!reason) return; }
       await api('/admin/review', {json: {type: D.type, id: +D.id, action: D.action, reason}}); await route();
     } else if (a === 'detail') { const d = await api(`/admin/queue/${D.type}/${D.id}`); $('#detail').innerHTML = `<div class="card"><h3>Details</h3>${table(['Field', 'Value'], Object.entries(d.record).filter(([, v]) => v !== '' && v !== null).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`))}${d.pending_changes ? '<h4>Proposed changes</h4><p>' + esc(JSON.stringify(d.pending_changes)) + '</p>' : ''}<h4>Review history</h4>${d.history.map(h => `<div>${esc(h.action)} ${esc(h.reason)} <span class="mu">${esc(dt(h.at))}</span></div>`).join('') || '<p class="mu">None.</p>'}</div>`; }
     else if (a === 'submit') { await api(`/submit/${D.type}/${D.id}`, {method: 'POST'}); flash('Submitted for review.'); await route(); }
@@ -348,9 +360,9 @@ document.addEventListener('click', async ev => {
     else if (a === 'open-case') { ST.case = +D.id; await route(); }
     else if (a === 'close-case') { ST.case = null; }
     else if (a === 'user-status') { await api('/admin/users/' + D.id, {method: 'PATCH', json: {status: D.status}}); await route(); }
-    else if (a === 'user-reset') { if (confirm('Reset this user\'s password?')) { const r = await api(`/admin/users/${D.id}/reset-password`, {method: 'POST'}); flash('Temporary password (shown once): ' + r.temporary_password); } }
+    else if (a === 'user-reset') { if (confirm(I18N.t('Reset this user\'s password?'))) { const r = await api(`/admin/users/${D.id}/reset-password`, {method: 'POST'}); flash('Temporary password (shown once): ' + r.temporary_password); } }
     else if (a === 'access') {
-      if (D.ok) { const u = prompt('Username for the new account:'); if (!u) return; const iid = prompt('Institution ID (teachers/madrasa admins, else leave blank):'), kid = prompt('Khalifa ID (khalifa users, else blank):');
+      if (D.ok) { const u = prompt(I18N.t('Username for the new account:')); if (!u) return; const iid = prompt(I18N.t('Institution ID (teachers/madrasa admins, else leave blank):')), kid = prompt(I18N.t('Khalifa ID (khalifa users, else blank):'));
         const r = await api(`/admin/access-requests/${D.id}/decide`, {json: {approve: true, username: u, institution_id: num(iid), khalifa_id: num(kid)}}); await route(); flash('Approved. Temporary password (shown once): ' + r.temporary_password); }
       else { await api(`/admin/access-requests/${D.id}/decide`, {json: {approve: false}}); await route(); }
     } else if (a === 'student-toggle') { await api('/students/' + D.id, {method: 'PATCH', json: {active: D.active === '1'}}); await route(); }

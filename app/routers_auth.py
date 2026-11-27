@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api")
 
 
 def user_out(u):
-    return {"id": u.id, "username": u.username, "email": u.email, "full_name": u.full_name, "role": u.role,
+    return {"id": u.id, "username": u.username, "email": u.email, "full_name": u.full_name, "phone": u.phone, "role": u.role,
             "institution_id": u.institution_id, "khalifa_id": u.khalifa_id}
 
 
@@ -64,6 +64,21 @@ def logout(request: Request, response: Response, u=Depends(require_user), db=Dep
 @router.get("/auth/me")
 def me(request: Request, u=Depends(optional_user)):
     return {"user": user_out(u), "csrf": request.state.session.csrf} if u else {"user": None}
+
+
+class ProfileIn(BaseModel):
+    phone: str = Field(default="", max_length=40, pattern=r"^[0-9+() -]*$")
+    full_name: str | None = Field(default=None, max_length=200)
+
+
+@router.patch("/auth/me")
+def update_profile(body: ProfileIn, u=Depends(require_user), db=Depends(get_db)):
+    u.phone = body.phone.strip()
+    if body.full_name is not None:
+        u.full_name = body.full_name.strip()
+    audit(db, u, "profile_updated")
+    db.commit()
+    return user_out(u)
 
 
 class PwIn(BaseModel):

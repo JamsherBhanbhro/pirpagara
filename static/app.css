@@ -28,3 +28,18 @@ footer{text-align:center;padding:1.5rem 1rem;color:var(--mu);font:13px system-ui
 @media(max-width:700px){.dash{grid-template-columns:1fr}}
 .hide{display:none!important}
 header button.alt{color:#fff;border-color:#fff}
+/* cover page */
+.hero{position:relative;min-height:340px;display:flex;align-items:flex-end;background:#0c4a3a url(/static/img/hero.svg) center/cover no-repeat;border-radius:16px;overflow:hidden;border-bottom:4px solid var(--go);padding:0}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,30,23,.88) 0%,rgba(4,30,23,.55) 45%,rgba(4,30,23,0) 80%)}
+.hero-text{position:relative;padding:2.2rem 1.6rem;max-width:560px;color:#fff}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem);margin:0;letter-spacing:.02em}
+.hero-sub{color:#e5c56f;font-size:1.05rem;margin:.2rem 0 .6rem;letter-spacing:.12em;text-transform:uppercase}
+.btn.ghost{background:rgba(255,255,255,.12);border:1px solid #fff}
+.divider{height:28px;background:url(/static/img/divider.svg) center/auto 28px no-repeat;margin:1.2rem 0 .2rem}
+body{background-image:url(/static/img/pattern.svg);background-size:170px}
+@media(prefers-color-scheme:dark){body{background-image:none}}
+select#lang{padding:.3rem .5rem}
+/* right-to-left (Sindhi) */
+[dir=rtl] body{font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,"Arial Unicode MS",serif;line-height:1.9}
+[dir=rtl] .hero::before{background:linear-gradient(270deg,rgba(4,30,23,.88) 0%,rgba(4,30,23,.55) 45%,rgba(4,30,23,0) 80%)}
+[dir=rtl] .hero-sub{letter-spacing:0}[dir=rtl] th,[dir=rtl] td{text-align:right}

@@ -1,4 +1,4 @@
-"""Operations: python -m app.cli create-admin | seed-demo | purge-sessions"""
+"""Operations: python -m app.cli create-admin | seed-demo | purge-sessions | startup"""
 import argparse
 import getpass
 import sys
@@ -11,6 +11,40 @@ from .models import SessionToken, User, now
 from .security import check_password_strength, hash_password
 
 
+DEMO_EMAIL = "%@demo.invalid"  # the API rejects .invalid addresses, so only seed-demo can create these
+
+
+def purge_demo(db):
+    """Deletes EVERYTHING, but only while demo accounts still exist, so leaving PURGE_DEMO=true on is harmless afterwards."""
+    from sqlalchemy import update
+    from .models import Institution
+    if not db.scalar(select(User).where(User.email.like(DEMO_EMAIL))):
+        return False
+    db.execute(update(Institution).values(owner_id=None))
+    db.execute(update(User).values(institution_id=None, khalifa_id=None))
+    for t in reversed(Base.metadata.sorted_tables):
+        db.execute(t.delete())
+    db.commit()
+    return True
+
+
+def ensure_admin(db, username, email, password):
+    """Creates the first Super Admin from environment values if no real admin exists yet. Safe to run on every start."""
+    if db.scalar(select(User).where(User.role == "admin", User.status == "active", ~User.email.like(DEMO_EMAIL))):
+        return "exists"
+    if not (username and email and password):
+        return "skipped: set ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD"
+    try:
+        check_password_strength(password)
+    except Exception as e:  # HTTPException
+        return "skipped: " + str(getattr(e, "detail", e))
+    if db.scalar(select(User).where((User.username == username.lower()) | (User.email == email.lower()))):
+        return "skipped: username or email already used"
+    db.add(User(username=username.lower(), email=email.lower(), full_name="Super Admin", role="admin", password_hash=hash_password(password)))
+    db.commit()
+    return "created"
+
+
 def main():
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -19,6 +53,7 @@ def main():
     c.add_argument("--email", required=True)
     sub.add_parser("seed-demo", help="Load FICTIONAL demo data (development only)")
     sub.add_parser("purge-sessions", help="Delete expired sessions")
+    sub.add_parser("startup", help="Run on every start: optional PURGE_DEMO=true, then create the admin from ADMIN_* variables")
     a = p.parse_args()
     if settings.auto_create_tables:
         Base.metadata.create_all(engine)
@@ -37,6 +72,11 @@ def main():
             for name, (role, pw) in seed_demo(db).items():
                 print("%-10s %-8s %s" % (name, role, pw))
             print("\nDEMO accounts created. These passwords are shown once.")
+        elif a.cmd == "startup":
+            import os
+            if os.getenv("PURGE_DEMO", "").lower() in ("1", "true", "yes"):
+                print("Demo data removed." if purge_demo(db) else "No demo data found; nothing removed.")
+            print("Admin:", ensure_admin(db, os.getenv("ADMIN_USERNAME", ""), os.getenv("ADMIN_EMAIL", ""), os.getenv("ADMIN_PASSWORD", "")))
         elif a.cmd == "purge-sessions":
             n = db.execute(delete(SessionToken).where(SessionToken.expires_at < now())).rowcount
             db.commit()

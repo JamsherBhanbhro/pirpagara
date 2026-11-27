@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of a dargah with a dome and two minarets at dusk">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#06221b"/><stop offset=".55" stop-color="#0c4a3a"/><stop offset="1" stop-color="#1b6a52"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".78" cy=".2" r=".5">
+      <stop offset="0" stop-color="#f3d98b" stop-opacity=".55"/><stop offset="1" stop-color="#f3d98b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".62" r=".4">
+      <stop offset="0" stop-color="#f6df9a" stop-opacity=".35"/><stop offset="1" stop-color="#f6df9a" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="star" width="120" height="120" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#e5c56f" stroke-width="1" opacity=".16">
+        <path d="M60 8 L72 30 L96 24 L90 48 L112 60 L90 72 L96 96 L72 90 L60 112 L48 90 L24 96 L30 72 L8 60 L30 48 L24 24 L48 30 Z"/><circle cx="60" cy="60" r="17"/>
+      </g>
+    </pattern>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dc92"/><stop offset="1" stop-color="#b98f35"/></linearGradient>
+  </defs>
+  <rect width="1600" height="640" fill="url(#sky)"/>
+  <rect width="1600" height="640" fill="url(#star)"/>
+  <rect width="1600" height="640" fill="url(#glow)"/>
+  <rect width="1600" height="640" fill="url(#halo)"/>
+  <g fill="#f4e3a6">
+    <circle cx="180" cy="90" r="2"/><circle cx="330" cy="50" r="1.6"/><circle cx="520" cy="120" r="2"/><circle cx="1000" cy="70" r="1.8"/>
+    <circle cx="1180" cy="140" r="1.6"/><circle cx="1450" cy="60" r="2"/><circle cx="1330" cy="200" r="1.4"/><circle cx="90" cy="220" r="1.6"/>
+  </g>
+  <!-- crescent moon -->
+  <mask id="cres"><rect x="-60" y="-60" width="120" height="120" fill="#fff"/><circle cx="20" cy="-10" r="40" fill="#000"/></mask>
+  <g transform="translate(1250 120) rotate(-20)"><circle r="46" fill="url(#gold)" mask="url(#cres)"/></g>
+  <!-- far buildings -->
+  <g fill="#0a3a2d" opacity=".9">
+    <rect x="120" y="470" width="190" height="170"/><path d="M120 470 A95 70 0 0 1 310 470Z"/><rect x="1290" y="480" width="200" height="160"/><path d="M1290 480 A100 66 0 0 1 1490 480Z"/>
+    <rect x="30" y="520" width="90" height="120"/><rect x="1490" y="510" width="110" height="130"/>
+  </g>
+  <!-- minarets -->
+  <g fill="#052a21">
+    <rect x="560" y="210" width="34" height="430"/><rect x="548" y="300" width="58" height="12"/><rect x="552" y="206" width="50" height="10"/>
+    <path d="M560 206 A17 20 0 0 1 594 206 Z"/><rect x="575" y="150" width="4" height="40"/>
+    <rect x="1006" y="210" width="34" height="430"/><rect x="994" y="300" width="58" height="12"/><rect x="998" y="206" width="50" height="10"/>
+    <path d="M1006 206 A17 20 0 0 1 1040 206 Z"/><rect x="1021" y="150" width="4" height="40"/>
+  </g>
+  <g fill="url(#gold)"><circle cx="577" cy="146" r="6"/><circle cx="1023" cy="146" r="6"/></g>
+  <!-- main building -->
+  <g fill="#052a21">
+    <rect x="610" y="440" width="380" height="200"/>
+    <rect x="690" y="395" width="220" height="60"/>
+    <path d="M690 395 C690 270 910 270 910 395 Z"/>
+    <path d="M610 440 A40 46 0 0 1 690 440Z"/><path d="M910 440 A40 46 0 0 1 990 440Z"/>
+    <rect x="796" y="236" width="8" height="46"/>
+  </g>
+  <!-- finial -->
+  <g transform="translate(800 232)"><circle r="9" fill="url(#gold)"/><g transform="translate(0 -26) rotate(-20) scale(.3)"><circle r="46" fill="url(#gold)" mask="url(#cres)"/></g></g>
+  <!-- lit arches -->
+  <g fill="#f3d98b" opacity=".92">
+    <path d="M770 640 V545 A30 38 0 0 1 830 545 V640 Z"/>
+    <path d="M650 640 V520 A18 24 0 0 1 686 520 V640 Z" opacity=".75"/><path d="M914 640 V520 A18 24 0 0 1 950 520 V640 Z" opacity=".75"/>
+    <rect x="745" y="420" width="12" height="26" rx="6"/><rect x="843" y="420" width="12" height="26" rx="6"/><rect x="794" y="410" width="12" height="32" rx="6"/>
+  </g>
+  <!-- ground and trees -->
+  <rect y="600" width="1600" height="40" fill="#031a14"/>
+  <g fill="#031a14"><ellipse cx="420" cy="590" rx="26" ry="60"/><ellipse cx="470" cy="600" rx="20" ry="46"/><ellipse cx="1130" cy="590" rx="26" ry="60"/><ellipse cx="1180" cy="600" rx="20" ry="46"/></g>
+</svg>

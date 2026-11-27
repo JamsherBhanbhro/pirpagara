@@ -21,6 +21,7 @@ class User(Base):
     username: Mapped[str] = S(60, unique=True, index=True)
     email: Mapped[str] = S(200, unique=True, index=True)
     full_name: Mapped[str] = S(200, default="")
+    phone: Mapped[str] = S(40, default="")
     password_hash: Mapped[str] = S(300)
     role: Mapped[str] = S(20, index=True)  # admin madrasa teacher khalifa author media editor
     status: Mapped[str] = S(20, default="active")  # active pending suspended

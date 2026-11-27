@@ -1,3 +1,5 @@
+# Render Blueprint, FREE test setup. Free web services sleep, free databases expire after 30 days and uploaded files are lost on restart.
+# For real use switch to render.paid.yaml and Cloudflare R2 storage (see README).
 databases:
   - name: pirpagara-db
     plan: free
@@ -8,7 +10,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && (python -m app.cli seed-demo || true) && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    startCommand: alembic upgrade head && (python -m app.cli startup || true) && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
@@ -17,3 +19,7 @@ services:
       - {key: AUTO_CREATE_TABLES, value: "false"}
       - {key: COOKIE_SECURE, value: "true"}
       - {key: STORAGE_BACKEND, value: local}
+      # Set these three in Render > Environment. They create YOUR Super Admin on first start (no demo accounts).
+      - {key: ADMIN_USERNAME, sync: false}
+      - {key: ADMIN_EMAIL, sync: false}
+      - {key: ADMIN_PASSWORD, sync: false}

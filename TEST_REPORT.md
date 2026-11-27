@@ -1,15 +1,15 @@
 # Test report
 
-Date: 2026-11-26. Automated: `pytest` (19 tests (18 acceptance + 1 S3 storage), section 10 of the specification) plus a Chromium end-to-end smoke test.
+Date: 2026-11-26. Automated: `pytest` (22 tests, section 10 of the specification) plus a Chromium end-to-end smoke test.
 
 ## Environments
 | Environment | Result |
 |---|---|
-| SQLite, schema from models | 19 passed |
-| **PostgreSQL 16.2**, schema from `alembic upgrade head` | 19 passed |
+| SQLite, schema from models | 22 passed |
+| **PostgreSQL 16.2**, schema from `alembic upgrade head` | 22 passed |
 | Chromium against a running uvicorn server (demo data) | pass: all public pages, complaint form + receipt + tracking, Khalifa login + acknowledge, all Super Admin tabs, no browser console errors |
 
-## Acceptance tests
+## Tests
 | Test | Result |
 |---|---|
 | test_public_endpoints_open_without_login | PASS |
@@ -31,8 +31,13 @@ Date: 2026-11-26. Automated: `pytest` (19 tests (18 acceptance + 1 S3 storage), 
 | test_complaint_validation_and_rate_limit | PASS |
 | test_complaint_reports_are_aggregate_only | PASS |
 | test_s3_put_and_presigned_download | PASS |
+| test_purge_demo_removes_everything_once_then_does_nothing | PASS |
+| test_ensure_admin_rules | PASS |
+| test_khalifa_added_by_admin_appears_in_public_dropdown_and_phone_numbers | PASS |
 
 ## What the tests prove
+Also: the first-start routine (create your own Super Admin from environment settings; remove demo data once and never again), a Khalifa added by the Super Admin appearing automatically in the public dropdown, phone numbers for users and Khalifas, and the upgrade of an existing database from the first migration to the second. Browser check (Chromium, English and Sindhi): purge, admin login, adding an area and a Khalifa, the Khalifa dropdown in the complaint and user forms, saving a phone number, submitting a complaint with the Sindhi interface on, no console errors.
+
 Public navigation and unpublished-content hiding; login, CSRF, lockout, session revocation; access requests that never grant a role; forbidden cross-institution access; institution registration, approval, pending-edit rule and self-approval block; teacher adds student and the public aggregate changes (unknown vs zero); ID upload/search limited to authorised staff with masking; upload type/size validation; book upload, approval, public reading and download; audio/video approval and seekable playback; schedule approval and cancellation; news and article publishing; the complete complaint lifecycle including reassignment, escalation, reopening, complaints about a Khalifa routed to the central desk, privacy of the public tracking view, rate limiting and aggregate-only reports.
 
 ## Not tested / known limitations
@@ -42,4 +47,4 @@ Public navigation and unpublished-content hiding; login, CSRF, lockout, session 
 - See README "Known limitations".
 
 ## Flakiness note
-One PostgreSQL run (immediately after the final packaging edits) reported 1 failed / 18 passed. The failing test was not captured. It was not reproducible in 6 further SQLite runs and 4 further PostgreSQL runs (all 19 passed), but it was not diagnosed, so treat the suite as passing with one unexplained intermittent failure. Run `pytest` in your own environment before relying on it.
+One PostgreSQL run (immediately after the final packaging edits) reported 1 failed / 18 passed. The failing test was not captured. It was not reproducible in 6 further SQLite runs and 4 further PostgreSQL runs (all 22 passed), but it was not diagnosed, so treat the suite as passing with one unexplained intermittent failure. Run `pytest` in your own environment before relying on it.

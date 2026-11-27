@@ -22,6 +22,7 @@ class UserIn(BaseModel):
     username: str = Field(min_length=3, max_length=60, pattern=r"^[A-Za-z0-9_.-]+$")
     email: EmailStr
     full_name: str = Field(default="", max_length=200)
+    phone: str = Field(default="", max_length=40, pattern=r"^[0-9+() -]*$")
     role: Literal["admin", "madrasa", "teacher", "khalifa", "author", "media", "editor"]
     institution_id: int | None = None
     khalifa_id: int | None = None
@@ -35,7 +36,7 @@ def make_user(db, body, actor):
     if db.scalar(select(User).where((User.username == body.username.lower()) | (User.email == body.email.lower()))):
         raise HTTPException(409, "Username or email already exists")
     pw = temp_password()
-    u = User(username=body.username.lower(), email=body.email.lower(), full_name=body.full_name, role=body.role,
+    u = User(username=body.username.lower(), email=body.email.lower(), full_name=body.full_name, phone=body.phone, role=body.role,
              institution_id=body.institution_id, khalifa_id=body.khalifa_id, password_hash=hash_password(pw), status="active")
     db.add(u)
     audit(db, actor, "user_create", body.username, body.role)
@@ -55,6 +56,7 @@ def users(actor=Depends(adm), db=Depends(get_db)):
 
 
 class UserPatch(BaseModel):
+    phone: str | None = Field(default=None, max_length=40, pattern=r"^[0-9+() -]*$")
     status: Literal["active", "suspended"] | None = None
     institution_id: int | None = None
     khalifa_id: int | None = None
